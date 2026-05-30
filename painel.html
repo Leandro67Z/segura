@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📂 Painel de Controle - Dados Capturados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark text-white font-sans">
+    <header class="bg-black/40 py-5 px-6 mb-8">
+        <h1 class="text-2xl font-bold flex items-center gap-2"><i class="fa fa-shield"></i> PAINEL ADMINISTRATIVO</h1>
+        <p class="text-gray-400 text-sm">Todos os acessos e capturas realizadas</p>
+    </header>
+
+    <div class="container mx-auto px-4 max-w-5xl">
+        <div id="listaDados" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Dados vão aparecer aqui -->
+        </div>
+    </div>
+
+    <script>
+        function carregarDados() {
+            const dados = JSON.parse(localStorage.getItem('capturas') || '[]');
+            const lista = document.getElementById('listaDados');
+
+            if(dados.length === 0) {
+                lista.innerHTML = `<div class="bg-white/10 p-6 rounded-xl text-center text-gray-300 col-span-full">
+                    <i class="fa fa-database text-4xl mb-3"></i>
+                    <p>Nenhuma captura realizada ainda.</p>
+                </div>`;
+                return;
+            }
+
+            dados.reverse().forEach(registro => {
+                const card = document.createElement('div');
+                card.className = "bg-white/10 rounded-xl p-5 border border-white/20";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="text-xs bg-green-500/20 text-green-300 px-2 py-1 rounded">${registro.dataHora}</span>
+                        <span class="text-xs text-gray-400">#${registro.idUnico?.toString().slice(-6)}</span>
+                    </div>
+
+                    ${registro.foto ? `<img src="${registro.foto}" class="w-full h-40 object-cover rounded-lg mb-4 border" alt="Foto capturada">` : ''}
+                    
+                    <div class="text-sm space-y-1 mb-3">
+                        <p><strong>Local:</strong> ${registro.lat ? `${registro.lat.toFixed(4)}, ${registro.lng.toFixed(4)}` : '❌ Não obtido'}</p>
+                        <p><strong>Dispositivo:</strong> ${registro.plataforma || 'Desconhecido'}</p>
+                    </div>
+
+                    ${registro.lat ? `<a href="https://www.google.com/maps?q=${registro.lat},${registro.lng}" target="_blank" class="text-blue-400 text-xs hover:underline">📍 Ver no Mapa</a>` : ''}
+                `;
+                lista.appendChild(card);
+            });
+        }
+
+        carregarDados();
+    </script>
+</body>
+</html>

